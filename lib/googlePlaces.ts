@@ -131,6 +131,11 @@ function isOpenAtTargetTime(periods: OpeningPeriod[] | undefined, targetDay: num
   const targetCandidates = [targetMinutes, targetMinutes + 7 * 1440];
 
   for (const period of periods) {
+    // Google returns an opening time without a closing time for places that are always open.
+    if (period.open && !period.close) {
+      return true;
+    }
+
     if (
       typeof period.open?.day !== "number" ||
       typeof period.open?.hour !== "number" ||

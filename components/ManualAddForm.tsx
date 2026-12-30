@@ -3,10 +3,11 @@
 import { FormEvent, useState } from "react";
 
 type ManualAddFormProps = {
+  disabled?: boolean;
   onAdd: (name: string) => boolean;
 };
 
-export function ManualAddForm({ onAdd }: ManualAddFormProps) {
+export function ManualAddForm({ disabled = false, onAdd }: ManualAddFormProps) {
   const [name, setName] = useState("");
   const [message, setMessage] = useState<string | null>(null);
 
@@ -14,7 +15,7 @@ export function ManualAddForm({ onAdd }: ManualAddFormProps) {
     event.preventDefault();
     const trimmedName = name.trim();
 
-    if (!trimmedName) {
+    if (!trimmedName || disabled) {
       return;
     }
 
@@ -54,6 +55,7 @@ export function ManualAddForm({ onAdd }: ManualAddFormProps) {
         />
         <button
           className="btn-accent w-full sm:w-auto sm:px-6"
+          disabled={disabled}
           type="submit"
         >
           Add

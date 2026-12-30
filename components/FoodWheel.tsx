@@ -5,6 +5,8 @@ import type { RestaurantItem } from "@/types/restaurant";
 
 type FoodWheelProps = {
   items: RestaurantItem[];
+  disabled?: boolean;
+  winner: RestaurantItem | null;
   onSpinStart?: () => void;
   onWinnerSelected: (winner: RestaurantItem) => void;
   onSpinningChange?: (isSpinning: boolean) => void;
@@ -46,6 +48,8 @@ function shortenLabel(name: string, itemCount: number) {
 
 export function FoodWheel({
   items,
+  disabled = false,
+  winner,
   onSpinStart,
   onWinnerSelected,
   onSpinningChange,
@@ -53,7 +57,6 @@ export function FoodWheel({
 }: FoodWheelProps) {
   const [rotation, setRotation] = useState(0);
   const [isSpinning, setIsSpinning] = useState(false);
-  const [revealedWinner, setRevealedWinner] = useState<RestaurantItem | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSpinRequestRef = useRef(spinRequestToken);
 
@@ -71,7 +74,7 @@ export function FoodWheel({
   }, [spinRequestToken]);
 
   function spin() {
-    if (items.length === 0 || isSpinning) {
+    if (items.length === 0 || isSpinning || disabled) {
       return;
     }
 
@@ -91,12 +94,10 @@ export function FoodWheel({
 
     setIsSpinning(true);
     onSpinStart?.();
-    setRevealedWinner(null);
     setRotation(nextRotation);
 
     timeoutRef.current = setTimeout(() => {
       onWinnerSelected(items[winnerIndex]);
-      setRevealedWinner(items[winnerIndex]);
       setIsSpinning(false);
     }, SPIN_DURATION_MS);
   }
@@ -171,15 +172,15 @@ export function FoodWheel({
 
         <button
           className="btn-accent w-full"
-          disabled={items.length === 0 || isSpinning}
+          disabled={items.length === 0 || isSpinning || disabled}
           onClick={spin}
           type="button"
         >
           {isSpinning ? "Spinning..." : "Spin"}
         </button>
-        {revealedWinner ? (
+        {winner && !isSpinning ? (
           <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-stone-900">
-            Winner: {revealedWinner.name}
+            Winner: {winner.name}
           </p>
         ) : null}
       </div>

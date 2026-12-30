@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FoodWheel } from "@/components/FoodWheel";
 import { ManualAddForm } from "@/components/ManualAddForm";
 import { RestaurantList } from "@/components/RestaurantList";
 import { SearchForm } from "@/components/SearchForm";
 import { WinnerCard } from "@/components/WinnerCard";
+import { loadSavedOptions, saveOptions } from "@/lib/savedOptions";
 import type { RestaurantItem } from "@/types/restaurant";
 
 function createId() {
@@ -23,6 +24,28 @@ export default function Home() {
   const [notice, setNotice] = useState<string | null>(null);
   const [spinRequestToken, setSpinRequestToken] = useState(0);
   const [isWheelSpinning, setIsWheelSpinning] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
+  const [hasLoadedOptions, setHasLoadedOptions] = useState(false);
+  const googleFetchedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const saved = loadSavedOptions();
+
+    googleFetchedAtRef.current = saved.googleFetchedAt;
+    setItems([
+      ...saved.manualNames.map(
+        (name): RestaurantItem => ({ id: createId(), name, verified: false, source: "manual" }),
+      ),
+      ...saved.googleItems,
+    ]);
+    setHasLoadedOptions(true);
+  }, []);
+
+  useEffect(() => {
+    if (hasLoadedOptions) {
+      saveOptions(items, googleFetchedAtRef.current);
+    }
+  }, [hasLoadedOptions, items]);
 
   function addManualItem(name: string) {
     const normalizedName = name.trim().toLocaleLowerCase();
@@ -76,6 +99,15 @@ export default function Home() {
 
       existingPlaceIds.add(item.placeId);
       newResults.push(item);
+    }
+
+    // When appending, keep the oldest time so saved results never outlive their age limit.
+    if (
+      mode === "replace_google" ||
+      currentGoogleItems.length === 0 ||
+      googleFetchedAtRef.current === null
+    ) {
+      googleFetchedAtRef.current = Date.now();
     }
 
     setItems((currentItems) => {
@@ -133,7 +165,7 @@ export default function Home() {
   }
 
   function spinAgain() {
-    if (items.length === 0 || isWheelSpinning) {
+    if (items.length === 0 || isWheelSpinning || isSearching) {
       return;
     }
 
@@ -194,13 +226,18 @@ export default function Home() {
         <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
           <div className="contents xl:grid xl:min-w-0 xl:gap-5">
             <div className="order-1">
-              <SearchForm onResults={addGooglePlacesItems} />
+              <SearchForm
+                isWheelSpinning={isWheelSpinning}
+                onResults={addGooglePlacesItems}
+                onSearchingChange={setIsSearching}
+              />
             </div>
             <div className="order-2">
-              <ManualAddForm onAdd={addManualItem} />
+              <ManualAddForm disabled={isWheelSpinning} onAdd={addManualItem} />
             </div>
             <div className="order-4 xl:order-3">
               <RestaurantList
+                disabled={isWheelSpinning}
                 items={items}
                 onClearAll={clearAllItems}
                 onClearGoogle={clearGoogleItems}
@@ -211,6 +248,7 @@ export default function Home() {
           </div>
           <div className="order-3 grid min-w-0 gap-5 xl:sticky xl:top-8 xl:order-none">
             <FoodWheel
+              disabled={isSearching}
               items={items}
               onSpinningChange={setIsWheelSpinning}
               onSpinStart={() => {
@@ -219,9 +257,10 @@ export default function Home() {
               }}
               onWinnerSelected={selectWinner}
               spinRequestToken={spinRequestToken}
+              winner={winner}
             />
             <WinnerCard
-              canSpin={items.length > 0}
+              canSpin={items.length > 0 && !isSearching}
               isSpinning={isWheelSpinning}
               notice={notice}
               onRemoveWinner={removeWinner}

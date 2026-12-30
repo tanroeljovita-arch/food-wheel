@@ -1,6 +1,7 @@
 import type { RestaurantItem } from "@/types/restaurant";
 
 type RestaurantListProps = {
+  disabled?: boolean;
   items: RestaurantItem[];
   onDelete: (id: string) => void;
   onClearAll: () => void;
@@ -86,6 +87,7 @@ function getPriceLabel(item: RestaurantItem) {
 }
 
 export function RestaurantList({
+  disabled = false,
   items,
   onDelete,
   onClearAll,
@@ -108,7 +110,7 @@ export function RestaurantList({
         <div className="flex flex-wrap gap-2">
           <button
             className="btn-danger"
-            disabled={items.length === 0}
+            disabled={disabled || items.length === 0}
             onClick={onClearAll}
             type="button"
           >
@@ -116,7 +118,7 @@ export function RestaurantList({
           </button>
           <button
             className="btn-small"
-            disabled={googleItemsCount === 0}
+            disabled={disabled || googleItemsCount === 0}
             onClick={onClearGoogle}
             type="button"
           >
@@ -124,7 +126,7 @@ export function RestaurantList({
           </button>
           <button
             className="btn-small"
-            disabled={manualItemsCount === 0}
+            disabled={disabled || manualItemsCount === 0}
             onClick={onClearManual}
             type="button"
           >
@@ -209,6 +211,7 @@ export function RestaurantList({
                 <button
                   aria-label={`Delete ${item.name}`}
                   className="btn-danger shrink-0"
+                  disabled={disabled}
                   onClick={() => onDelete(item.id)}
                   type="button"
                 >

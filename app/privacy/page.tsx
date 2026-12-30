@@ -33,7 +33,9 @@ export default function PrivacyPage() {
             <h2 className="text-lg font-semibold text-stone-950">Browser localStorage</h2>
             <p className="mt-2">
               The editable food type list may be saved in your browser using localStorage so your
-              customized mini wheel list can stay available on the same device.
+              customized mini wheel list can stay available on the same device. Manual options are also
+              saved in localStorage until you remove them. Google Places results are kept in
+              temporary tab storage for up to two hours so a page refresh does not clear your wheel.
             </p>
           </section>
           <section>

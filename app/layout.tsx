@@ -30,7 +30,8 @@ export const metadata: Metadata = {
   title: siteTitle,
   description: siteDescription,
   alternates: {
-    canonical: siteUrl,
+    // "./" resolves to each page's own URL, so subpages do not point at the homepage.
+    canonical: "./",
   },
   icons: {
     icon: [
@@ -45,16 +46,13 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.webmanifest",
   openGraph: {
+    // Title and description are left out so Next.js uses each page's own.
     siteName: "Food Wheel",
-    title: siteTitle,
-    description: siteDescription,
-    url: siteUrl,
+    url: "./",
     type: "website",
   },
   twitter: {
     card: "summary",
-    title: siteTitle,
-    description: siteDescription,
   },
   verification: {
     google: "nE9HTJd9NCXYrOOGxxn0Es3N6kHIPIF4K6czDEyJ48w",

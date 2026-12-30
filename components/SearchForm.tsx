@@ -1,10 +1,12 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { MapPreview } from "@/components/MapPreview";
 import type { RestaurantItem } from "@/types/restaurant";
 
 type SearchFormProps = {
+  isWheelSpinning: boolean;
+  onSearchingChange: (isSearching: boolean) => void;
   onResults: (
     items: RestaurantItem[],
     mode: "append" | "replace_google",
@@ -150,7 +152,7 @@ function normalizeFoodTypeList(value: unknown) {
   return normalizedFoodTypes.length > 0 ? normalizedFoodTypes : null;
 }
 
-export function SearchForm({ onResults }: SearchFormProps) {
+export function SearchForm({ isWheelSpinning, onResults, onSearchingChange }: SearchFormProps) {
   const [locationInput, setLocationInput] = useState("");
   const [selectedLocation, setSelectedLocation] = useState<SelectedLocation | null>(null);
   const [locationBias, setLocationBias] = useState<LocationBias | null>(null);
@@ -178,6 +180,16 @@ export function SearchForm({ onResults }: SearchFormProps) {
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
+
+  const isWheelSpinningRef = useRef(isWheelSpinning);
+
+  useEffect(() => {
+    isWheelSpinningRef.current = isWheelSpinning;
+  }, [isWheelSpinning]);
+
+  useEffect(() => {
+    onSearchingChange(isSearching);
+  }, [isSearching, onSearchingChange]);
 
   const numericRadiusKm = Number(radiusKm);
   const isRadiusValid =
@@ -583,7 +595,7 @@ export function SearchForm({ onResults }: SearchFormProps) {
     event.preventDefault();
     setMessage(null);
 
-    if (isSearching || isLocating) {
+    if (isSearching || isLocating || isWheelSpinning) {
       return;
     }
 
@@ -613,6 +625,12 @@ export function SearchForm({ onResults }: SearchFormProps) {
         setMessage(getLocationErrorMessage(error));
         return;
       }
+    }
+
+    // Getting the location can take a while, so the wheel may have started in the meantime.
+    if (isWheelSpinningRef.current) {
+      setMessage("The wheel is spinning. Search again when it stops.");
+      return;
     }
 
     setIsSearching(true);
@@ -1046,7 +1064,9 @@ export function SearchForm({ onResults }: SearchFormProps) {
 
         <button
           className="btn-primary w-full"
-          disabled={isSearching || isLocating || isLoadingDetails || cooldownSeconds > 0}
+          disabled={
+            isSearching || isLocating || isLoadingDetails || isWheelSpinning || cooldownSeconds > 0
+          }
           type="submit"
         >
           {isLocating ? "Getting location..." : isSearching ? "Searching..." : "Search Google Places"}
